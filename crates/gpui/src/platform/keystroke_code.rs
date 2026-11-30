@@ -436,6 +436,62 @@ pub fn from_xkb_keycode(keycode: u32) -> Option<&'static str> {
     })
 }
 
+/// What a US QWERTY layout types at a physical key that types a letter, a
+/// digit or punctuation, unshifted. Other layouts type something else there,
+/// so this names such a key the same way in every layout.
+pub fn us_layout_key(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "KeyA" => "a",
+        "KeyB" => "b",
+        "KeyC" => "c",
+        "KeyD" => "d",
+        "KeyE" => "e",
+        "KeyF" => "f",
+        "KeyG" => "g",
+        "KeyH" => "h",
+        "KeyI" => "i",
+        "KeyJ" => "j",
+        "KeyK" => "k",
+        "KeyL" => "l",
+        "KeyM" => "m",
+        "KeyN" => "n",
+        "KeyO" => "o",
+        "KeyP" => "p",
+        "KeyQ" => "q",
+        "KeyR" => "r",
+        "KeyS" => "s",
+        "KeyT" => "t",
+        "KeyU" => "u",
+        "KeyV" => "v",
+        "KeyW" => "w",
+        "KeyX" => "x",
+        "KeyY" => "y",
+        "KeyZ" => "z",
+        "Digit0" => "0",
+        "Digit1" => "1",
+        "Digit2" => "2",
+        "Digit3" => "3",
+        "Digit4" => "4",
+        "Digit5" => "5",
+        "Digit6" => "6",
+        "Digit7" => "7",
+        "Digit8" => "8",
+        "Digit9" => "9",
+        "Minus" => "-",
+        "Equal" => "=",
+        "BracketLeft" => "[",
+        "BracketRight" => "]",
+        "Backslash" => "\\",
+        "Semicolon" => ";",
+        "Quote" => "'",
+        "Backquote" => "`",
+        "Comma" => ",",
+        "Period" => ".",
+        "Slash" => "/",
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -503,6 +559,34 @@ mod tests {
         assert_eq!(from_xkb_keycode(7), None);
         assert_eq!(from_xkb_keycode(0), None);
         assert_eq!(from_xkb_keycode(255 + 8), None);
+    }
+
+    #[test]
+    fn us_layout_keys_name_typing_keys() {
+        assert_eq!(us_layout_key("KeyA"), Some("a"));
+        assert_eq!(us_layout_key("KeyZ"), Some("z"));
+        assert_eq!(us_layout_key("Digit0"), Some("0"));
+        assert_eq!(us_layout_key("BracketLeft"), Some("["));
+        assert_eq!(us_layout_key("Backslash"), Some("\\"));
+        assert_eq!(us_layout_key("Quote"), Some("'"));
+        assert_eq!(us_layout_key("Backquote"), Some("`"));
+        assert_eq!(us_layout_key("Enter"), None);
+        assert_eq!(us_layout_key("Numpad1"), None);
+        assert_eq!(us_layout_key("IntlBackslash"), None);
+
+        // Every letter and digit key the platform tables report is named after it.
+        let macos: Vec<_> = (0..=0x7E).filter_map(from_macos_key_code).collect();
+        for code in macos
+            .iter()
+            .filter(|code| code.starts_with("Key") || code.starts_with("Digit"))
+        {
+            let key = us_layout_key(code);
+            assert_eq!(
+                key.map(str::to_ascii_uppercase).as_deref(),
+                code.strip_prefix("Key").or(code.strip_prefix("Digit")),
+                "{code}"
+            );
+        }
     }
 
     /// A typo in any table shows up as a duplicate or a missing letter here.

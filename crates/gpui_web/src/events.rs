@@ -4,7 +4,8 @@ use gpui::{
     Capslock, ClipboardEntry, ClipboardItem, ClipboardString, DispatchEventResult, Image,
     ImageFormat, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent,
     MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, MouseUpEvent, NavigationDirection,
-    Pixels, PlatformInput, Point, ScrollDelta, ScrollWheelEvent, TouchPhase, point, px,
+    Pixels, PlatformInput, Point, ScrollDelta, ScrollWheelEvent, TouchPhase, keystroke_code, point,
+    px,
 };
 use wasm_bindgen::prelude::*;
 
@@ -1142,6 +1143,17 @@ fn dom_key_to_gpui_key(event: &web_sys::KeyboardEvent) -> String {
                     }
                 }
             }
+            // A key that types a character outside ASCII (a Cyrillic or Greek
+            // letter, or option-a's "å" on a Mac) is named by what a US layout
+            // types at its place, as on Linux, so `ctrl-a` is the same key in
+            // every layout. The character itself still reaches text input
+            // through `key_char`.
+            if !other.is_ascii()
+                && other.chars().count() == 1
+                && let Some(key) = keystroke_code::us_layout_key(&event.code())
+            {
+                return key.to_string();
+            }
             other.to_lowercase()
         }
     }
@@ -1261,7 +1273,8 @@ fn compute_key_char(
 
     let raw_key = event.key();
 
-    if raw_key.len() == 1 {
+    // Count characters, not bytes: `len()` is 1 only for ASCII.
+    if raw_key.chars().count() == 1 {
         return Some(raw_key);
     }
 
